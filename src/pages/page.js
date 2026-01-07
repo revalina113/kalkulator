@@ -4,58 +4,134 @@ import { useState } from "react";
 export default function Page() {
   const [display, setDisplay] = useState("0");
   const [memory, setMemory] = useState(0);
+  const [autoCloseNotice, setAutoCloseNotice] = useState(false);
+
+  const operators = ["+", "−", "×", "÷"];
 
   const handleButton = (value) => {
     if (value === "C") {
       setDisplay("0");
-    } else if (value === "CE") {
-      setDisplay(display.slice(0, -1) || "0");
-    } else if (value === "=") {
+      return;
+    }
+
+    if (value === "CE") {
+      setDisplay((prev) => prev.slice(0, -1) || "0");
+      return;
+    }
+
+    if (value === "←") {
+      setDisplay((prev) => prev.slice(0, -1) || "0");
+      return;
+    }
+
+    if (value === "MC") {
+      setMemory(0);
+      return;
+    }
+
+    if (value === "MR") {
+      setDisplay(memory.toString());
+      return;
+    }
+
+    if (value === "M+") {
+      setMemory((m) => m + Number(display));
+      return;
+    }
+
+    if (value === "M-") {
+      setMemory((m) => m - Number(display));
+      return;
+    }
+
+    if (value === "±") {
+      setDisplay(String(parseFloat(display) * -1));
+      return;
+    }
+
+    if (["sin", "cos", "tan", "√"].includes(value)) {
+      const toAdd = value === "√" ? "√(" : `${value}(`;
+      setDisplay((prev) => (prev === "0" ? toAdd : prev + toAdd));
+      return;
+    }
+
+    if (value === ")") {
+      const open = (display.match(/\(/g) || []).length;
+      const close = (display.match(/\)/g) || []).length;
+      if (open > close) {
+        setDisplay((prev) => (prev === "0" ? ")" : prev + ")"));
+      }
+      return;
+    }
+
+    if (value === "=") {
       try {
-        // ✅ Perbaikan simbol minus (− → -)
-        // build expression but keep trig names (sin/cos/tan) so we can provide
-        // degree-aware helpers when evaluating
-        const expr = display
+        const open = (display.match(/\(/g) || []).length;
+        const close = (display.match(/\)/g) || []).length;
+        let exprDisplay =
+          open > close ? display + ")".repeat(open - close) : display;
+
+        if (exprDisplay !== display) {
+          setAutoCloseNotice(true);
+          setTimeout(() => setAutoCloseNotice(false), 1500);
+        }
+
+        if (/[+\-*/÷×]$/.test(exprDisplay)) {
+          setDisplay("Error");
+          return;
+        }
+
+        const expr = exprDisplay
           .replace(/÷/g, "/")
           .replace(/×/g, "*")
-          .replace(/−/g, "-") // FIX: ubah minus unicode jadi minus biasa
+          .replace(/−/g, "-")
           .replace(/π/g, "Math.PI")
           .replace(/e/g, "Math.E")
           .replace(/√/g, "Math.sqrt")
           .replace(/x²/g, "**2")
-          // convert percent literals like 15% into (15/100)
           .replace(/(\d+(?:\.\d+)?)%/g, "($1/100)")
           .replace(/1\/x/g, "1/");
 
-        // Evaluate inside a small wrapper that defines sin/cos/tan to expect degrees
-        // (so sin(30) -> Math.sin(30 * PI/180) = 0.5).
-        const wrapped = `(function(){const sin=(x)=>Math.sin((x)*Math.PI/180);const cos=(x)=>Math.cos((x)*Math.PI/180);const tan=(x)=>Math.tan((x)*Math.PI/180);const sqrt=Math.sqrt; return ${expr};})()`;
+        const wrapped = `(function(){
+          const sin=x=>Math.sin(x*Math.PI/180);
+          const cos=x=>Math.cos(x*Math.PI/180);
+          const tan=x=>Math.tan(x*Math.PI/180);
+          return ${expr};
+        })()`;
 
         const result = eval(wrapped);
-        setDisplay(result.toString());
+
+        if (!isFinite(result)) {
+          setDisplay(String(result));
+        } else {
+          setDisplay(String(result));
+        }
       } catch {
-        setDisplay("Error");
+        setDisplay("0");
       }
-    } else if (value === "MC") {
-      setMemory(0);
-    } else if (value === "MR") {
-      setDisplay(memory.toString());
-    } else if (value === "M+") {
-      setMemory(memory + Number(display));
-    } else if (value === "M-") {
-      setMemory(memory - Number(display));
-    } else if (value === "±") {
-      setDisplay((parseFloat(display) * -1).toString());
-    } else if (["sin", "cos", "tan", "√"].includes(value)) {
-      // append function with opening parenthesis for easier entry
-      const toAdd = value === "√" ? "√(" : `${value}(`;
-      setDisplay(display === "0" ? toAdd : display + toAdd);
-    } else {
-      setDisplay(display === "0" ? value : display + value);
+      return;
     }
+
+    // =========================
+    // INPUT ANGKA & OPERATOR
+    // =========================
+    setDisplay((prev) => {
+      // angka 0–9
+      if (/^\d$/.test(value)) {
+        return prev === "0" ? value : prev + value;
+      }
+
+      // operator (WAJIB simpan 0)
+      if (operators.includes(value)) {
+        if (operators.includes(prev.slice(-1))) return prev; // cegah ++ ××
+        return prev + value;
+      }
+
+      // titik & lainnya
+      return prev === "0" ? value : prev + value;
+    });
   };
 
-  // ✅ Operator dasar di kanan (layout rapi)
   const buttons = [
     "C",
     "sin", "cos", "tan", "√", "x²",
@@ -69,14 +145,15 @@ export default function Page() {
   return (
     <div className="flex justify-center items-center min-h-screen bg-gray-100">
       <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
-        <div className="flex items-center justify-between mb-2">
-          <h1 className="text-2xl font-bold">Kalkulator</h1>
-          <a href="/converter" className="text-sm text-blue-600 hover:underline">Konverter ↗</a>
-        </div>
-        <div className="flex justify-between mb-2 text-sm text-gray-500">
-          <span>Mem: {memory}</span>
-        </div>
-        <div className="bg-gray-100 rounded-lg p-3 mb-4 text-right text-2xl font-semibold min-h-[60px] overflow-x-auto">
+        <h1 className="text-2xl font-bold mb-2">Kalkulator</h1>
+
+        {autoCloseNotice && (
+          <div className="mb-2 text-sm text-yellow-700 bg-yellow-100 rounded px-2 py-1">
+            Auto-closed parentheses
+          </div>
+        )}
+
+        <div className="bg-gray-100 rounded-lg p-3 mb-4 text-right text-2xl font-semibold min-h-[60px]">
           {display}
         </div>
 
@@ -85,15 +162,13 @@ export default function Page() {
             <button
               key={b}
               onClick={() => handleButton(b)}
-              className={`py-3 rounded-xl text-lg font-medium shadow-sm transition-all
+              className={`py-3 rounded-xl text-lg font-medium
                 ${
                   b === "="
-                    ? "bg-blue-500 text-white hover:bg-blue-600"
-                    : ["+", "−", "×", "÷"].includes(b)
-                    ? "bg-orange-400 text-white hover:bg-orange-500"
-                    : ["sin", "cos", "tan", "√", "x²", "1/x", "π", "e"].includes(b)
-                    ? "bg-gray-200 hover:bg-gray-300"
-                    : "bg-gray-100 hover:bg-gray-200"
+                    ? "bg-blue-500 text-white"
+                    : operators.includes(b)
+                    ? "bg-orange-400 text-white"
+                    : "bg-gray-200"
                 }`}
             >
               {b}

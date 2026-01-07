@@ -38,12 +38,14 @@ export default function ConverterPage() {
     if (unit === "C") return value;
     if (unit === "F") return ((value - 32) * 5) / 9;
     if (unit === "K") return value - 273.15;
+    if (unit === "Re") return (value * 5) / 4;
     return value;
   };
   const fromCelsius = (value, toUnit) => {
     if (toUnit === "C") return value;
     if (toUnit === "F") return (value * 9) / 5 + 32;
     if (toUnit === "K") return value + 273.15;
+    if (toUnit === "Re") return (value * 4) / 5;
     return value;
   };
 
@@ -61,9 +63,15 @@ export default function ConverterPage() {
   const lengthFactors = {
     m: 1,
     cm: 0.01,
+    mm: 0.001,
     km: 1000,
+    hm: 100,
+    dam: 10,
+    dm: 0.1,
     in: 0.0254,
     ft: 0.3048,
+    yd: 0.9144,
+    mi: 1609.34,
   };
   const convertLength = (value, from, to) => {
     const meters = Number(value) * (lengthFactors[from] || 1);
@@ -71,7 +79,18 @@ export default function ConverterPage() {
   };
 
   // Weight conversions: base kg
-  const weightFactors = { kg: 1, g: 0.001, lb: 0.45359237 };
+  const weightFactors = {
+    kg: 1,
+    g: 0.001,
+    hg: 0.1,
+    dag: 0.01,
+    dg: 0.0001,
+    cg: 0.00001,
+    mg: 0.000001,
+    lb: 0.45359237,
+    oz: 0.0283495,
+    st: 6.35029,
+  };
   const convertWeight = (value, from, to) => {
     const kg = Number(value) * (weightFactors[from] || 1);
     return kg / (weightFactors[to] || 1);
@@ -114,12 +133,14 @@ export default function ConverterPage() {
               <option value="C">Celsius (°C)</option>
               <option value="F">Fahrenheit (°F)</option>
               <option value="K">Kelvin (K)</option>
+              <option value="Re">Reamur (°Re)</option>
             </select>
 
             <div className="ml-4 flex gap-4 items-center">
               <div>C: {fmt(convertTemp(tempValue, tempUnit, "C"))} °C</div>
               <div>F: {fmt(convertTemp(tempValue, tempUnit, "F"))} °F</div>
               <div>K: {fmt(convertTemp(tempValue, tempUnit, "K"))} K</div>
+              <div>Re: {fmt(convertTemp(tempValue, tempUnit, "Re"))} °Re</div>
             </div>
           </div>
         </section>
@@ -141,17 +162,29 @@ export default function ConverterPage() {
             >
               <option value="m">Meter (m)</option>
               <option value="cm">Centimeter (cm)</option>
+              <option value="mm">Milimeter (mm)</option>
               <option value="km">Kilometer (km)</option>
+              <option value="hm">Hektometer (hm)</option>
+              <option value="dam">Dekameter (dam)</option>
+              <option value="dm">Desimeter (dm)</option>
               <option value="in">Inch (in)</option>
               <option value="ft">Foot (ft)</option>
+              <option value="yd">Yard (yd)</option>
+              <option value="mi">Mile (mi)</option>
             </select>
 
-            <div className="ml-4 grid grid-cols-2 gap-2">
+            <div className="ml-4 grid grid-cols-3 gap-2">
               <div>m: {fmt(convertLength(lenValue, lenUnit, "m"))}</div>
               <div>cm: {fmt(convertLength(lenValue, lenUnit, "cm"))}</div>
+              <div>mm: {fmt(convertLength(lenValue, lenUnit, "mm"))}</div>
               <div>km: {fmt(convertLength(lenValue, lenUnit, "km"))}</div>
+              <div>hm: {fmt(convertLength(lenValue, lenUnit, "hm"))}</div>
+              <div>dam: {fmt(convertLength(lenValue, lenUnit, "dam"))}</div>
+              <div>dm: {fmt(convertLength(lenValue, lenUnit, "dm"))}</div>
               <div>in: {fmt(convertLength(lenValue, lenUnit, "in"))}</div>
               <div>ft: {fmt(convertLength(lenValue, lenUnit, "ft"))}</div>
+              <div>yd: {fmt(convertLength(lenValue, lenUnit, "yd"))}</div>
+              <div>mi: {fmt(convertLength(lenValue, lenUnit, "mi"))}</div>
             </div>
           </div>
         </section>
@@ -173,13 +206,27 @@ export default function ConverterPage() {
             >
               <option value="kg">Kilogram (kg)</option>
               <option value="g">Gram (g)</option>
+              <option value="hg">Hektogram (hg)</option>
+              <option value="dag">Dekagram (dag)</option>
+              <option value="dg">Desigram (dg)</option>
+              <option value="cg">Centigram (cg)</option>
+              <option value="mg">Miligram (mg)</option>
               <option value="lb">Pound (lb)</option>
+              <option value="oz">Ons (oz)</option>
+              <option value="st">Stone (st)</option>
             </select>
 
-            <div className="ml-4 grid grid-cols-2 gap-2">
+            <div className="ml-4 grid grid-cols-3 gap-2">
               <div>kg: {fmt(convertWeight(wtValue, wtUnit, "kg"))}</div>
               <div>g: {fmt(convertWeight(wtValue, wtUnit, "g"))}</div>
+              <div>hg: {fmt(convertWeight(wtValue, wtUnit, "hg"))}</div>
+              <div>dag: {fmt(convertWeight(wtValue, wtUnit, "dag"))}</div>
+              <div>dg: {fmt(convertWeight(wtValue, wtUnit, "dg"))}</div>
+              <div>cg: {fmt(convertWeight(wtValue, wtUnit, "cg"))}</div>
+              <div>mg: {fmt(convertWeight(wtValue, wtUnit, "mg"))}</div>
               <div>lb: {fmt(convertWeight(wtValue, wtUnit, "lb"))}</div>
+              <div>oz: {fmt(convertWeight(wtValue, wtUnit, "oz"))}</div>
+              <div>st: {fmt(convertWeight(wtValue, wtUnit, "st"))}</div>
             </div>
           </div>
         </section>
